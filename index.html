@@ -2,6 +2,7 @@
 <html lang="th">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Timer by Kaekung</title>
     <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Share+Tech+Mono&family=Kanit:wght@400;700&display=swap" rel="stylesheet">
     <style>
@@ -48,7 +49,7 @@
             letter-spacing: 0.02em;
             transition: color 0.5s; -webkit-font-smoothing: antialiased;
             user-select: none;
-            font-variant-numeric: tabular-nums; /* ป้องกันตัวเลขกระโดด */
+            font-variant-numeric: tabular-nums;
         }
         #timer.warning  { color: var(--clr-yellow); animation: pulse-y 1s ease-in-out infinite; }
         #timer.critical { color: var(--clr-red);    animation: pulse-r 0.6s ease-in-out infinite; }
@@ -73,8 +74,11 @@
         .fb-row { display: flex; align-items: center; gap: 8px; }
         .dot { width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,0.2); }
         .dot.connected { background: #00ff88; box-shadow: 0 0 6px #00ff88; }
-        .dot.error      { background: #ff4040; box-shadow: 0 0 6px #ff4040; }
-        #fbLabel { font-size: 10px; letter-spacing: 0.35em; color: rgba(255,255,255,0.25); text-transform: uppercase; }
+        .dot.syncing   { background: #ffd700; box-shadow: 0 0 6px #ffd700; animation: pulse-y 1s ease-in-out infinite; }
+        .dot.error     { background: #ff4040; box-shadow: 0 0 8px #ff4040; animation: pulse-r 0.8s ease-in-out infinite; }
+        #fbLabel { font-size: 10px; letter-spacing: 0.35em; color: rgba(255,255,255,0.25); text-transform: uppercase; transition: color 0.3s; }
+        #fbLabel.warn { color: rgba(255,215,0,0.85); }
+        #fbLabel.err  { color: rgba(255,80,80,0.95); font-weight: 700; }
         #userEmail { font-size: 9px; letter-spacing: 0.1em; color: rgba(255,255,255,0.18); max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         #logoutBtn {
             font-family: 'Share Tech Mono', monospace; font-size: 9px; letter-spacing: 0.25em;
@@ -100,36 +104,34 @@
             background: linear-gradient(90deg, #7ee8fa, #ff80ab);
             -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
         }
-        
-        /* ═══ FIX: ป้องกันการกระโดดของนาฬิกาและวันที่ ═══ */
+
         .current-clock {
             position: fixed; bottom: 24px; left: 28px; z-index: 20;
             display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
             font-family: 'Kanit', sans-serif;
-            width: 230px; /* กำหนดความกว้างคงที่เพื่อป้องกันข้อความกระโดด */
+            width: 230px;
         }
-        .clock-label { 
-            font-size: 10px; 
-            letter-spacing: 0.35em; 
-            color: rgba(255,255,255,0.2); 
-            text-transform: uppercase; 
+        .clock-label {
+            font-size: 10px;
+            letter-spacing: 0.35em;
+            color: rgba(255,255,255,0.2);
+            text-transform: uppercase;
         }
-        #clockDisplay { 
-            font-family: 'Bebas Neue', sans-serif; 
-            font-size: 52px; 
-            color: rgba(255,255,255,0.55); 
-            letter-spacing: 0.06em; 
-            line-height: 1; 
-            font-variant-numeric: tabular-nums; /* ทำให้ตัวเลขมีความกว้างเท่ากัน */
+        #clockDisplay {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 52px;
+            color: rgba(255,255,255,0.55);
+            letter-spacing: 0.06em;
+            line-height: 1;
+            font-variant-numeric: tabular-nums;
         }
-        .clock-date { 
-            font-size: 11px; 
-            letter-spacing: 0.3em; 
+        .clock-date {
+            font-size: 11px;
+            letter-spacing: 0.3em;
             color: rgba(255,255,255,0.18);
-            /* FIX: แก้ไขการกระโดดของวันที่ */
-            font-variant-numeric: tabular-nums; /* ตัวเลขมีความกว้างเท่ากัน */
-            white-space: nowrap; /* ไม่ให้ข้อความตัดบรรทัด */
-            min-width: 200px; /* กำหนดความกว้างขั้นต่ำ */
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+            min-width: 200px;
         }
 
         /* LOGIN OVERLAY */
@@ -178,8 +180,9 @@
             font-size: 13px; letter-spacing: 0.35em; text-transform: uppercase;
             cursor: pointer; transition: all 0.2s;
         }
-        .login-btn:hover { background: rgba(126,232,250,0.18); border-color: #7ee8fa; }
-        .login-btn:active { transform: scale(0.98); }
+        .login-btn:hover:not(:disabled) { background: rgba(126,232,250,0.18); border-color: #7ee8fa; }
+        .login-btn:active:not(:disabled) { transform: scale(0.98); }
+        .login-btn:disabled { opacity: 0.5; cursor: wait; }
 
         /* Fullscreen button */
         #fsBtn {
@@ -200,10 +203,7 @@
         }
         #fsBtn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 
-        /* ═══ เวลาพรีเซนต์รวม (Presenter Timer) — นับถอยหลังแยกอิสระจากตัวหลัก ═══
-           วางไว้มุมขวาล่าง ซ้อนอยู่เหนือปุ่มเต็มจอ
-           ขนาด/ตำแหน่งคำนวณตามสัดส่วนจอ (คล้าย #timer หลัก) เพื่อไม่ให้ไปชน
-           กับตัวจับเวลาหลักเวลาเปิดบนจอที่เตี้ยหรือแคบ เช่น iPad/หน้าต่างฝังในแอปอื่น ═══ */
+        /* เวลาพรีเซนต์รวม (Presenter Timer) */
         .presenter-timer {
             position: fixed;
             bottom: clamp(76px, 9vh, 100px);
@@ -236,7 +236,7 @@
             .mascot-wrap { width: 42px; height: 42px; }
             .brand-name { font-size: 14px; }
             #clockDisplay { font-size: 36px; }
-            .current-clock { width: 180px; } /* ปรับความกว้างสำหรับหน้าจอเล็ก */
+            .current-clock { width: 180px; }
         }
         @media (max-width: 768px) {
             body { padding: 60px 12px 90px; }
@@ -258,10 +258,8 @@
 <body>
 
 <script>
-    // การสร้างกลุ่มดาวพื้นหลังแบบ Optimize DOM 
     (function(){
         const frag = document.createDocumentFragment();
-        // ดาวสีขาวทั่วไป
         for(let i=0;i<70;i++){
             const s=document.createElement('div'); s.className='star';
             const sz=Math.random()*2.2+0.6;
@@ -273,7 +271,6 @@
                 +'animation-delay:'+(Math.random()*10)+'s;';
             frag.appendChild(s);
         }
-        // ดาวสีทองระยิบ
         for(let j=0;j<18;j++){
             const g=document.createElement('div'); g.className='star-gold';
             const sz2=Math.random()*2.5+1.2;
@@ -286,7 +283,7 @@
                 +'animation-delay:'+(Math.random()*12)+'s;';
             frag.appendChild(g);
         }
-        document.body.appendChild(frag); // DOM reflow ครั้งเดียว
+        document.body.appendChild(frag);
     })();
 </script>
 
@@ -317,11 +314,10 @@
         <div class="login-title">Timer by Kaekung</div>
         <div class="login-sub">Display Screen</div>
         <div class="login-form">
-            <input class="login-input" id="loginEmail" type="email" placeholder="อีเมล" autocomplete="email">
-            <input class="login-input" id="loginPassword" type="password" placeholder="รหัสผ่าน" autocomplete="current-password"
-                onkeydown="if(event.key==='Enter') loginEmail_pw()">
+            <input class="login-input" id="loginEmail" type="email" placeholder="อีเมล" autocomplete="off" spellcheck="false">
+            <input class="login-input" id="loginPassword" type="password" placeholder="รหัสผ่าน" autocomplete="off">
         </div>
-        <button class="login-btn" onclick="loginEmail_pw()">🐱 SIGN IN</button>
+        <button class="login-btn" id="loginBtn" type="button">🐱 SIGN IN</button>
         <div id="loginErr" style="font-size:11px;letter-spacing:0.15em;color:rgba(255,80,80,0.8);min-height:16px;margin-top:10px;"></div>
     </div>
 </div>
@@ -363,13 +359,13 @@
     </div>
     <div class="fb-row">
         <span id="userEmail"></span>
-        <button id="logoutBtn" onclick="doLogout()">LOGOUT</button>
+        <button id="logoutBtn" type="button">LOGOUT</button>
     </div>
 </div>
 
 <div class="presenter-timer" id="presenterTimer">
     <div class="presenter-label">เวลาพรีเซนต์รวม</div>
-    <div id="presenterTime">00:00</div>
+    <div id="presenterTime">10:00</div>
 </div>
 
 <div class="wrapper">
@@ -387,7 +383,7 @@
     <div class="clock-date" id="clockDate"></div>
 </div>
 
-<button id="fsBtn" onclick="toggleFullscreen()" title="เต็มจอ">
+<button id="fsBtn" type="button" title="เต็มจอ">
   <svg id="fsIconExpand" viewBox="0 0 24 24"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
   <svg id="fsIconCollapse" viewBox="0 0 24 24" style="display:none"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="10" y1="14" x2="3" y2="21"/><line x1="21" y1="3" x2="14" y2="10"/></svg>
 </button>
@@ -407,39 +403,46 @@ const firebaseConfig = {
     appId:             "1:635614245273:web:336d48f4a5ba4e2621e308"
 };
 
+const DEFAULT_TIMER1_SEC = 300;
+const DEFAULT_TIMER2_SEC = 600;
 const WARNING_THRESHOLD  = 300;
 const CRITICAL_THRESHOLD = 120;
 const MAX_NEGATIVE_SEC   = 99 * 60;
+const MAX_TIMER_SEC      = 86400 * 7;
 
-/* ══════════════════════════════════════════════════════════
-   จัดกลุ่ม State ทั้งระบบไว้ใน Object เดียว (Clean Code)
-   ══════════════════════════════════════════════════════════ */
+function createChannelState(defaultSec) {
+    return {
+        defaultSec: defaultSec,
+        defaultTime: defaultSec,
+        timeLeft: defaultSec,
+        updatedAt: null,
+        running: false,
+        phase: 'ready',
+        hydrated: false,
+        intervalId: null,
+        sub: null
+    };
+}
+
 const appState = {
-    timer: {
-        timeLeft: 300,
-        updatedAt: null,
-        running: false,
-        defaultTime: 300,
-        intervalId: null,
-        isListening: false
+    auth: {
+        uid: null,
+        signingIn: false,
+        hideTimerId: null
     },
-    // เวลาพรีเซนต์รวม — จับเวลาอิสระ แยกจาก timer หลักด้านบนโดยสิ้นเชิง
-    timer2: {
-        timeLeft: 0,
-        updatedAt: null,
-        running: false,
-        defaultTime: 0,
-        intervalId: null,
-        isListening: false
+    conn: {
+        connected: false,
+        serverOffsetMs: 0,
+        readError: ''
     },
+    timer: createChannelState(DEFAULT_TIMER1_SEC),
+    timer2: createChannelState(DEFAULT_TIMER2_SEC),
     clock: {
-        cachedDateStr: ''  // เก็บ cache เพื่อลด DOM updates
-    }
+        cachedDateStr: ''
+    },
+    wakeLock: null
 };
 
-/* ══════════════════════════════════════════════════════════
-   Cache DOM Elements (Performance Optimization)
-   ══════════════════════════════════════════════════════════ */
 const dom = {
     timerEl: document.getElementById('timer'),
     progressEl: document.getElementById('progressFill'),
@@ -449,9 +452,11 @@ const dom = {
     fbLabel: document.getElementById('fbLabel'),
     loginEmail: document.getElementById('loginEmail'),
     loginPassword: document.getElementById('loginPassword'),
+    loginBtn: document.getElementById('loginBtn'),
     loginErr: document.getElementById('loginErr'),
     loginOverlay: document.getElementById('loginOverlay'),
     userEmail: document.getElementById('userEmail'),
+    logoutBtn: document.getElementById('logoutBtn'),
     clockEl: document.getElementById('clockDisplay'),
     dateEl: document.getElementById('clockDate'),
     fsBtn: document.getElementById('fsBtn'),
@@ -460,206 +465,233 @@ const dom = {
     presenterEl: document.getElementById('presenterTime')
 };
 
-/* ══════════════════════════════════════════════════════════
-   คำนวณ timeLeft ปัจจุบันจาก Firebase
-   ══════════════════════════════════════════════════════════ */
-function calcTimeLeft() {
-    if (appState.timer.running && appState.timer.updatedAt) {
-        const elapsed = Math.max(0, Math.floor((Date.now() - appState.timer.updatedAt) / 1000));
-        return appState.timer.timeLeft - elapsed;
-    }
-    return appState.timer.timeLeft;
+function serverNow() {
+    return Date.now() + appState.conn.serverOffsetMs;
 }
 
-/* ══════════════════════════════════════════════════════════
-   อัปเดตการแสดงผลหน้าจอ
-   ══════════════════════════════════════════════════════════ */
-function updateDisplay() {
-    const timeLeft = calcTimeLeft();
-    const isNeg   = timeLeft < 0;
-    const absTime = Math.abs(timeLeft);
+function clampSec(v, fallback) {
+    if (!Number.isFinite(v)) return fallback;
+    return Math.max(-MAX_NEGATIVE_SEC, Math.min(MAX_TIMER_SEC, Math.trunc(v)));
+}
+
+function inferPhase(st, defTime, timeLeft, running) {
+    if (running) return 'running';
+    if (st && (st.phase === 'ready' || st.phase === 'paused' || st.phase === 'stopped')) {
+        return st.phase;
+    }
+    return timeLeft < defTime ? 'paused' : 'ready';
+}
+
+function calcChannelTimeLeft(ch) {
+    if (ch.running && typeof ch.updatedAt === 'number' && Number.isFinite(ch.updatedAt)) {
+        const elapsed = Math.max(0, Math.floor((serverNow() - ch.updatedAt) / 1000));
+        return Math.max(-MAX_NEGATIVE_SEC, ch.timeLeft - elapsed);
+    }
+    return Math.max(-MAX_NEGATIVE_SEC, ch.timeLeft);
+}
+
+function calcTimeLeft() {
+    return calcChannelTimeLeft(appState.timer);
+}
+
+function calcTimeLeft2() {
+    return calcChannelTimeLeft(appState.timer2);
+}
+
+function formatClockValue(sec) {
+    const isNeg   = sec < 0;
+    const absTime = Math.abs(sec);
     const hh      = Math.floor(absTime / 3600);
-    const mm      = Math.floor((absTime % 3600) / 60).toString().padStart(2,'0');
-    const ss      = (absTime % 60).toString().padStart(2,'0');
-    
-    // Format: HH:MM:SS หรือ MM:SS (ขึ้นกับว่ามีชั่วโมงหรือไม่)
-    dom.timerEl.textContent = hh > 0
+    const mm      = Math.floor((absTime % 3600) / 60).toString().padStart(2, '0');
+    const ss      = (absTime % 60).toString().padStart(2, '0');
+    return hh > 0
         ? (isNeg ? '-' : '') + hh + ':' + mm + ':' + ss
         : (isNeg ? '-' : '') + mm + ':' + ss;
+}
 
-    // ล้าง class ก่อนเพิ่มใหม่
-    dom.timerEl.classList.remove('warning','critical');
+function updateFbBadge() {
+    dom.fbLabel.classList.remove('warn', 'err');
+    if (!appState.conn.connected) {
+        dom.fbDot.className = 'dot error';
+        dom.fbLabel.textContent = 'OFFLINE';
+        dom.fbLabel.classList.add('err');
+        return;
+    }
+    if (appState.conn.readError) {
+        dom.fbDot.className = 'dot error';
+        dom.fbLabel.textContent = 'SYNC ERR';
+        dom.fbLabel.classList.add('err');
+        return;
+    }
+    if (appState.auth.uid && (!appState.timer.hydrated || !appState.timer2.hydrated)) {
+        dom.fbDot.className = 'dot syncing';
+        dom.fbLabel.textContent = 'SYNCING';
+        dom.fbLabel.classList.add('warn');
+        return;
+    }
+    dom.fbDot.className = 'dot connected';
+    dom.fbLabel.textContent = 'LIVE';
+}
 
-    // กำหนดสถานะและสีตาม threshold
-    if (timeLeft <= 0) {
-        dom.timerEl.classList.add('critical');
-        dom.glowBg.style.background     = 'rgb(255,32,32)';
-        dom.glowBg.style.opacity        = '0.18';
-        dom.progressEl.style.background = 'var(--clr-red)';
-        dom.statusEl.textContent        = appState.timer.running ? '— TIME OVER —' : '— STOPPED —';
-        dom.statusEl.style.color        = 'rgba(255,80,80,0.5)';
-    } else if (timeLeft <= CRITICAL_THRESHOLD) {
-        dom.timerEl.classList.add('critical');
-        dom.glowBg.style.background     = 'rgb(255,32,32)';
-        dom.glowBg.style.opacity        = '0.18';
-        dom.progressEl.style.background = 'var(--clr-red)';
-        dom.statusEl.textContent        = '— CRITICAL —';
-        dom.statusEl.style.color        = 'rgba(255,80,80,0.5)';
-    } else if (timeLeft <= WARNING_THRESHOLD) {
-        dom.timerEl.classList.add('warning');
-        dom.glowBg.style.background     = 'rgb(255,215,0)';
-        dom.glowBg.style.opacity        = '0.15';
-        dom.progressEl.style.background = 'var(--clr-yellow)';
-        dom.statusEl.textContent        = '— WARNING —';
-        dom.statusEl.style.color        = 'rgba(255,215,0,0.5)';
+function updateDisplay() {
+    const ch = appState.timer;
+    const timeLeft = calcTimeLeft();
+    dom.timerEl.textContent = formatClockValue(timeLeft);
+    dom.timerEl.classList.remove('warning', 'critical');
+
+    if (ch.running) {
+        if (timeLeft <= 0) {
+            dom.timerEl.classList.add('critical');
+            dom.glowBg.style.background     = 'rgb(255,32,32)';
+            dom.glowBg.style.opacity        = '0.18';
+            dom.progressEl.style.background = 'var(--clr-red)';
+            dom.statusEl.textContent        = '— TIME OVER —';
+            dom.statusEl.style.color        = 'rgba(255,80,80,0.5)';
+        } else if (timeLeft <= CRITICAL_THRESHOLD) {
+            dom.timerEl.classList.add('critical');
+            dom.glowBg.style.background     = 'rgb(255,32,32)';
+            dom.glowBg.style.opacity        = '0.18';
+            dom.progressEl.style.background = 'var(--clr-red)';
+            dom.statusEl.textContent        = '— CRITICAL —';
+            dom.statusEl.style.color        = 'rgba(255,80,80,0.5)';
+        } else if (timeLeft <= WARNING_THRESHOLD) {
+            dom.timerEl.classList.add('warning');
+            dom.glowBg.style.background     = 'rgb(255,215,0)';
+            dom.glowBg.style.opacity        = '0.15';
+            dom.progressEl.style.background = 'var(--clr-yellow)';
+            dom.statusEl.textContent        = '— WARNING —';
+            dom.statusEl.style.color        = 'rgba(255,215,0,0.5)';
+        } else {
+            dom.glowBg.style.background     = 'rgb(240,240,240)';
+            dom.glowBg.style.opacity        = '0.10';
+            dom.progressEl.style.background = 'var(--clr-white)';
+            dom.statusEl.textContent        = '— RUNNING —';
+            dom.statusEl.style.color        = 'rgba(255,255,255,0.22)';
+        }
     } else {
         dom.glowBg.style.background     = 'rgb(240,240,240)';
         dom.glowBg.style.opacity        = '0.10';
         dom.progressEl.style.background = 'var(--clr-white)';
-        dom.statusEl.textContent        = appState.timer.running ? '— RUNNING —' : '— READY —';
-        dom.statusEl.style.color        = 'rgba(255,255,255,0.18)';
+        if (ch.phase === 'paused') {
+            dom.statusEl.textContent = timeLeft <= 0 ? '— PAUSED (OVER) —' : '— PAUSED —';
+            dom.statusEl.style.color = 'rgba(255,215,0,0.45)';
+        } else if (ch.phase === 'stopped') {
+            dom.statusEl.textContent = '— STOPPED —';
+            dom.statusEl.style.color = 'rgba(255,80,80,0.45)';
+        } else {
+            dom.statusEl.textContent = '— READY —';
+            dom.statusEl.style.color = 'rgba(255,255,255,0.22)';
+        }
     }
 
-    // อัปเดต progress bar
-    const ratio = Math.max(0, Math.min(1, timeLeft / appState.timer.defaultTime));
+    const denom = (Number.isFinite(ch.defaultTime) && ch.defaultTime > 0) ? ch.defaultTime : DEFAULT_TIMER1_SEC;
+    const ratio = Math.max(0, Math.min(1, timeLeft / denom));
     dom.progressEl.style.transform = 'scaleX(' + ratio + ')';
 }
 
-/* ══════════════════════════════════════════════════════════
-   User-scoped timer path (Firebase Realtime Database)
-   ══════════════════════════════════════════════════════════ */
-function timerStateRef() {
-    const user = firebase.auth().currentUser;
-    if (!user) return null;
-    return database.ref('users/' + user.uid + '/timer/state');
-}
+function updateDisplay2() {
+    const ch = appState.timer2;
+    const timeLeft = calcTimeLeft2();
+    dom.presenterEl.textContent = formatClockValue(timeLeft);
+    dom.presenterEl.classList.remove('p-warning', 'p-critical');
 
-/* ══════════════════════════════════════════════════════════
-   ติดตั้ง Firebase Listener เพื่อรับ state จาก Database
-   ══════════════════════════════════════════════════════════ */
-function attachStateListener() {
-    if (appState.timer.isListening) return;
-    const ref = timerStateRef();
-    if (!ref) return;
-    appState.timer.isListening = true;
-
-    ref.on('value', function(snap) {
-        const st = snap.val();
-        if (!st) return;
-
-        // อัปเดต state จาก Firebase
-        if (typeof st.defaultTime === 'number' && st.defaultTime > 0) appState.timer.defaultTime = st.defaultTime;
-        if (typeof st.timeLeft    === 'number')  appState.timer.timeLeft  = st.timeLeft;
-        if (typeof st.updatedAt   === 'number')  appState.timer.updatedAt = st.updatedAt;
-        if (typeof st.isRunning   === 'boolean') appState.timer.running   = st.isRunning;
-
-        updateDisplay();
-
-        // เริ่ม/หยุด tick interval ตามสถานะ
-        if (appState.timer.running && !appState.timer.intervalId) {
-            _startTick();
-        } else if (!appState.timer.running && appState.timer.intervalId) {
-            clearInterval(appState.timer.intervalId);
-            appState.timer.intervalId = null;
+    if (ch.running) {
+        if (timeLeft <= 0 || timeLeft <= CRITICAL_THRESHOLD) {
+            dom.presenterEl.classList.add('p-critical');
+        } else if (timeLeft <= WARNING_THRESHOLD) {
+            dom.presenterEl.classList.add('p-warning');
         }
-    });
-
-    if (appState.timer.running) _startTick();
+    }
 }
 
-/* ══════════════════════════════════════════════════════════
-   Smooth tick ทุก 250ms (4 FPS) เพื่ออัปเดตการแสดงผลอย่างลื่นไหล
-   ══════════════════════════════════════════════════════════ */
+function resetChannelState(ch) {
+    if (ch.intervalId) {
+        clearInterval(ch.intervalId);
+        ch.intervalId = null;
+    }
+    ch.defaultTime = ch.defaultSec;
+    ch.timeLeft    = ch.defaultSec;
+    ch.updatedAt   = null;
+    ch.running     = false;
+    ch.phase       = 'ready';
+    ch.hydrated    = false;
+}
+
+function applySnapshotToChannel(ch, st, renderFn, startTickFn) {
+    ch.hydrated = true;
+    if (!st || typeof st !== 'object') {
+        if (ch.intervalId) {
+            clearInterval(ch.intervalId);
+            ch.intervalId = null;
+        }
+        ch.defaultTime = ch.defaultSec;
+        ch.timeLeft    = ch.defaultSec;
+        ch.updatedAt   = null;
+        ch.running     = false;
+        ch.phase       = 'ready';
+        renderFn();
+        updateFbBadge();
+        return;
+    }
+
+    const defT = (Number.isFinite(st.defaultTime) && st.defaultTime >= 1 && st.defaultTime <= MAX_TIMER_SEC)
+        ? Math.trunc(st.defaultTime)
+        : ch.defaultTime;
+    const tLeft = Number.isFinite(st.timeLeft)
+        ? clampSec(st.timeLeft, defT)
+        : defT;
+    const isRunning = st.isRunning === true;
+    const updatedAt = (Number.isFinite(st.updatedAt) && st.updatedAt > 0) ? st.updatedAt : null;
+
+    ch.defaultTime = defT;
+    ch.timeLeft    = tLeft;
+    ch.running     = isRunning;
+    ch.updatedAt   = updatedAt;
+    ch.phase       = inferPhase(st, defT, tLeft, isRunning);
+
+    renderFn();
+    updateFbBadge();
+
+    if (ch.running && !ch.intervalId) {
+        startTickFn();
+    } else if (!ch.running && ch.intervalId) {
+        clearInterval(ch.intervalId);
+        ch.intervalId = null;
+    }
+}
+
+function attachChannelListener(ch, uid, path, renderFn, startTickFn) {
+    detachChannelListener(ch);
+    if (!uid) return;
+    const ref = database.ref('users/' + uid + '/' + path + '/state');
+    const onValue = function(snap) {
+        if (appState.auth.uid !== uid) return;
+        appState.conn.readError = '';
+        applySnapshotToChannel(ch, snap.val(), renderFn, startTickFn);
+    };
+    const onError = function(err) {
+        if (appState.auth.uid !== uid) return;
+        appState.conn.readError = (err && err.code) ? String(err.code) : 'READ_ERROR';
+        updateFbBadge();
+    };
+    ch.sub = { ref: ref, fn: onValue };
+    ref.on('value', onValue, onError);
+}
+
+function detachChannelListener(ch) {
+    if (ch.sub && ch.sub.ref) {
+        ch.sub.ref.off('value', ch.sub.fn);
+    }
+    ch.sub = null;
+    resetChannelState(ch);
+}
+
 function _startTick() {
     if (appState.timer.intervalId) return;
     appState.timer.intervalId = setInterval(function() {
         if (!appState.timer.running || !appState.timer.updatedAt) return;
         updateDisplay();
     }, 250);
-}
-
-/* ══════════════════════════════════════════════════════════
-   ปิด Firebase Listener และหยุด tick interval
-   ══════════════════════════════════════════════════════════ */
-function detachStateListener() {
-    const ref = timerStateRef();
-    if (ref) ref.off();
-    if (appState.timer.intervalId) { 
-        clearInterval(appState.timer.intervalId); 
-        appState.timer.intervalId = null; 
-    }
-    appState.timer.isListening = false;
-    appState.timer.running     = false;
-    appState.timer.updatedAt   = null;
-}
-
-/* ══════════════════════════════════════════════════════════
-   เวลาพรีเซนต์รวม (Presenter Timer) — นับถอยหลังอิสระ
-   ใช้ path Firebase แยกต่างหาก (timer2) จึง start/pause/reset/
-   ติดลบ ได้เป็นอิสระโดยไม่กระทบตัวจับเวลาหลักด้านบนเลย
-   ══════════════════════════════════════════════════════════ */
-function timerStateRef2() {
-    const user = firebase.auth().currentUser;
-    if (!user) return null;
-    return database.ref('users/' + user.uid + '/timer2/state');
-}
-
-function calcTimeLeft2() {
-    if (appState.timer2.running && appState.timer2.updatedAt) {
-        const elapsed = Math.max(0, Math.floor((Date.now() - appState.timer2.updatedAt) / 1000));
-        return appState.timer2.timeLeft - elapsed;
-    }
-    return appState.timer2.timeLeft;
-}
-
-function updateDisplay2() {
-    const timeLeft = calcTimeLeft2();
-    const isNeg   = timeLeft < 0;
-    const absTime = Math.abs(timeLeft);
-    const hh      = Math.floor(absTime / 3600);
-    const mm      = Math.floor((absTime % 3600) / 60).toString().padStart(2,'0');
-    const ss      = (absTime % 60).toString().padStart(2,'0');
-
-    dom.presenterEl.textContent = hh > 0
-        ? (isNeg ? '-' : '') + hh + ':' + mm + ':' + ss
-        : (isNeg ? '-' : '') + mm + ':' + ss;
-
-    dom.presenterEl.classList.remove('p-warning','p-critical');
-    if (timeLeft <= 0) {
-        dom.presenterEl.classList.add('p-critical');
-    } else if (timeLeft <= CRITICAL_THRESHOLD) {
-        dom.presenterEl.classList.add('p-critical');
-    } else if (timeLeft <= WARNING_THRESHOLD) {
-        dom.presenterEl.classList.add('p-warning');
-    }
-}
-
-function attachStateListener2() {
-    if (appState.timer2.isListening) return;
-    const ref = timerStateRef2();
-    if (!ref) return;
-    appState.timer2.isListening = true;
-
-    ref.on('value', function(snap) {
-        const st = snap.val();
-        if (!st) { updateDisplay2(); return; }
-
-        if (typeof st.defaultTime === 'number' && st.defaultTime > 0) appState.timer2.defaultTime = st.defaultTime;
-        if (typeof st.timeLeft    === 'number')  appState.timer2.timeLeft  = st.timeLeft;
-        if (typeof st.updatedAt   === 'number')  appState.timer2.updatedAt = st.updatedAt;
-        if (typeof st.isRunning   === 'boolean') appState.timer2.running   = st.isRunning;
-
-        updateDisplay2();
-
-        if (appState.timer2.running && !appState.timer2.intervalId) {
-            _startTick2();
-        } else if (!appState.timer2.running && appState.timer2.intervalId) {
-            clearInterval(appState.timer2.intervalId);
-            appState.timer2.intervalId = null;
-        }
-    });
-
-    if (appState.timer2.running) _startTick2();
 }
 
 function _startTick2() {
@@ -670,58 +702,149 @@ function _startTick2() {
     }, 250);
 }
 
+function attachStateListener() {
+    attachChannelListener(appState.timer, appState.auth.uid, 'timer', updateDisplay, _startTick);
+}
+
+function detachStateListener() {
+    detachChannelListener(appState.timer);
+}
+
+function attachStateListener2() {
+    attachChannelListener(appState.timer2, appState.auth.uid, 'timer2', updateDisplay2, _startTick2);
+}
+
 function detachStateListener2() {
-    const ref = timerStateRef2();
-    if (ref) ref.off();
-    if (appState.timer2.intervalId) {
-        clearInterval(appState.timer2.intervalId);
-        appState.timer2.intervalId = null;
-    }
-    appState.timer2.isListening = false;
-    appState.timer2.running     = false;
-    appState.timer2.updatedAt   = null;
+    detachChannelListener(appState.timer2);
 }
 
 /* ══════════════════════════════════════════════════════════
-   ฟังก์ชัน Authentication
+   Credential & Form Hygiene (Stage Shared Computer Safety)
    ══════════════════════════════════════════════════════════ */
-function loginEmail_pw() {
-    const email = (dom.loginEmail.value || '').trim();
-    const pass  = dom.loginPassword.value || '';
-    dom.loginErr.textContent = '';
-    
-    if (!email || !pass) { 
-        dom.loginErr.textContent = 'กรุณากรอกอีเมลและรหัสผ่าน'; 
-        return; 
-    }
-    
-    dom.loginErr.textContent = 'กำลังตรวจสอบ...';
-    firebase.auth().signInWithEmailAndPassword(email, pass).catch(function(e) {
-        const msg = e.code === 'auth/user-not-found'      ? 'ไม่พบบัญชีนี้'
-                  : e.code === 'auth/wrong-password'      ? 'รหัสผ่านไม่ถูกต้อง'
-                  : e.code === 'auth/invalid-email'       ? 'รูปแบบอีเมลไม่ถูกต้อง'
-                  : e.code === 'auth/invalid-credential'  ? 'Email หรือ Password ไม่ถูกต้อง'
-                  : e.code === 'auth/too-many-requests'   ? 'ลองใหม่ภายหลัง'
-                  : 'เข้าสู่ระบบไม่ได้: ' + e.message;
-        dom.loginErr.textContent = msg;
-    });
+function clearPasswordField() {
+    dom.loginPassword.value = '';
+    dom.loginPassword.defaultValue = '';
 }
 
-function doLogout() { 
-    firebase.auth().signOut(); 
+function clearLoginForm() {
+    dom.loginEmail.value = '';
+    dom.loginEmail.defaultValue = '';
+    clearPasswordField();
+    dom.loginErr.textContent = '';
+}
+
+function cancelHideLoginTimer() {
+    if (appState.auth.hideTimerId) {
+        clearTimeout(appState.auth.hideTimerId);
+        appState.auth.hideTimerId = null;
+    }
 }
 
 function showLogin() {
-    dom.loginOverlay.style.display = 'flex'; 
-    dom.loginOverlay.style.opacity = '1'; 
+    cancelHideLoginTimer();
     dom.loginOverlay.style.transition = '';
+    dom.loginOverlay.style.display = 'flex';
+    dom.loginOverlay.style.opacity = '1';
 }
 
 function hideLogin() {
-    dom.loginOverlay.style.transition = 'opacity 0.5s ease'; 
+    cancelHideLoginTimer();
+    dom.loginOverlay.style.transition = 'opacity 0.5s ease';
     dom.loginOverlay.style.opacity = '0';
-    setTimeout(function(){ dom.loginOverlay.style.display = 'none'; }, 500);
+    appState.auth.hideTimerId = setTimeout(function() {
+        appState.auth.hideTimerId = null;
+        if (appState.auth.uid) {
+            dom.loginOverlay.style.display = 'none';
+        }
+    }, 500);
 }
+
+function loginEmail_pw() {
+    if (appState.auth.signingIn) return;
+    const email = (dom.loginEmail.value || '').trim();
+    const pass  = dom.loginPassword.value || '';
+    dom.loginErr.textContent = '';
+
+    if (!email || !pass) {
+        dom.loginErr.textContent = 'กรุณากรอกอีเมลและรหัสผ่าน';
+        return;
+    }
+
+    appState.auth.signingIn = true;
+    dom.loginBtn.disabled = true;
+    dom.loginErr.textContent = 'กำลังตรวจสอบ...';
+
+    firebase.auth().signInWithEmailAndPassword(email, pass).then(function() {
+        clearPasswordField();
+        dom.loginErr.textContent = '';
+    }).catch(function(e) {
+        clearPasswordField();
+        const code = e && e.code ? e.code : '';
+        const msg = code === 'auth/user-not-found'     ? 'ไม่พบบัญชีนี้'
+                  : code === 'auth/wrong-password'     ? 'รหัสผ่านไม่ถูกต้อง'
+                  : code === 'auth/invalid-email'      ? 'รูปแบบอีเมลไม่ถูกต้อง'
+                  : code === 'auth/invalid-credential' ? 'Email หรือ Password ไม่ถูกต้อง'
+                  : code === 'auth/too-many-requests'  ? 'ลองใหม่ภายหลัง'
+                  : 'เข้าสู่ระบบไม่ได้';
+        dom.loginErr.textContent = msg;
+    }).then(function() {
+        appState.auth.signingIn = false;
+        dom.loginBtn.disabled = false;
+    });
+}
+
+function doLogout() {
+    clearLoginForm();
+    firebase.auth().signOut().catch(function() {
+        clearLoginForm();
+    });
+}
+
+dom.loginBtn.addEventListener('click', loginEmail_pw);
+dom.loginPassword.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') loginEmail_pw();
+});
+dom.logoutBtn.addEventListener('click', doLogout);
+window.addEventListener('pageshow', function() {
+    if (!appState.auth.uid) clearLoginForm();
+    else clearPasswordField();
+});
+
+/* ══════════════════════════════════════════════════════════
+   Screen Wake Lock (ป้องกันจอดับระหว่างใช้งานบนเวที)
+   ══════════════════════════════════════════════════════════ */
+function requestWakeLock() {
+    if (!appState.auth.uid) return;
+    if (typeof navigator === 'undefined' || !('wakeLock' in navigator) || !navigator.wakeLock) return;
+    if (document.visibilityState && document.visibilityState !== 'visible') return;
+    if (appState.wakeLock) return;
+    try {
+        navigator.wakeLock.request('screen').then(function(sentinel) {
+            appState.wakeLock = sentinel;
+            if (sentinel && typeof sentinel.addEventListener === 'function') {
+                sentinel.addEventListener('release', function() {
+                    if (appState.wakeLock === sentinel) appState.wakeLock = null;
+                });
+            }
+        }).catch(function() {});
+    } catch (e) {}
+}
+
+function releaseWakeLock() {
+    if (!appState.wakeLock) return;
+    const lock = appState.wakeLock;
+    appState.wakeLock = null;
+    try { lock.release().catch(function() {}); } catch (e) {}
+}
+
+document.addEventListener('visibilitychange', function() {
+    if (document.visibilityState === 'visible') {
+        updateClock();
+        updateDisplay();
+        updateDisplay2();
+        requestWakeLock();
+    }
+});
 
 /* ══════════════════════════════════════════════════════════
    Firebase Initialization
@@ -729,29 +852,43 @@ function hideLogin() {
 firebase.initializeApp(firebaseConfig);
 const database = firebase.database();
 
-// ตรวจสอบสถานะการเชื่อมต่อ
-database.ref('.info/connected').on('value', function(snap) {
-    if (snap.val()) { 
-        dom.fbDot.className = 'dot connected'; 
-        dom.fbLabel.textContent = 'LIVE'; 
-    } else { 
-        dom.fbDot.className = 'dot error';     
-        dom.fbLabel.textContent = 'OFFLINE'; 
-    }
+database.ref('.info/serverTimeOffset').on('value', function(snap) {
+    appState.conn.serverOffsetMs = Number(snap.val()) || 0;
+    updateDisplay();
+    updateDisplay2();
 });
 
-// ตรวจสอบสถานะ Authentication
+database.ref('.info/connected').on('value', function(snap) {
+    appState.conn.connected = !!snap.val();
+    updateFbBadge();
+});
+
 firebase.auth().onAuthStateChanged(function(user) {
-    if (user) {
-        hideLogin();
-        dom.userEmail.textContent = user.displayName || user.email;
-        attachStateListener();
-        attachStateListener2();
-    } else {
-        showLogin();
-        dom.userEmail.textContent = '';
+    const nextUid = user && user.uid ? String(user.uid) : null;
+    if (appState.auth.uid !== nextUid) {
         detachStateListener();
         detachStateListener2();
+        appState.conn.readError = '';
+        appState.auth.uid = nextUid;
+        updateDisplay();
+        updateDisplay2();
+    }
+
+    if (user && nextUid) {
+        clearPasswordField();
+        dom.loginErr.textContent = '';
+        hideLogin();
+        dom.userEmail.textContent = user.displayName || user.email || '';
+        updateFbBadge();
+        attachStateListener();
+        attachStateListener2();
+        requestWakeLock();
+    } else {
+        releaseWakeLock();
+        clearLoginForm();
+        dom.userEmail.textContent = '';
+        showLogin();
+        updateFbBadge();
     }
 });
 
@@ -763,50 +900,61 @@ const MONTHS_TH = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.',
 
 function updateClock() {
     const now = new Date();
-    
-    // อัปเดตเวลา (ทุกวินาที)
     dom.clockEl.textContent = now.getHours().toString().padStart(2,'0') + ':' +
                               now.getMinutes().toString().padStart(2,'0') + ':' +
                               now.getSeconds().toString().padStart(2,'0');
-                              
-    // สร้างข้อความวันที่
-    const newDateStr = DAYS_TH[now.getDay()] + ' ' + 
+
+    const newDateStr = DAYS_TH[now.getDay()] + ' ' +
                        now.getDate().toString().padStart(2, '0') + ' ' +
-                       MONTHS_TH[now.getMonth()] + ' ' + 
+                       MONTHS_TH[now.getMonth()] + ' ' +
                        (now.getFullYear() + 543);
-                       
-    // Optimize DOM: อัปเดตเฉพาะเมื่อวันที่เปลี่ยนเท่านั้น
+
     if (appState.clock.cachedDateStr !== newDateStr) {
         dom.dateEl.textContent = newDateStr;
         appState.clock.cachedDateStr = newDateStr;
     }
 }
 
-// เริ่มต้นนาฬิกา
 updateClock();
 setInterval(updateClock, 1000);
 updateDisplay();
 updateDisplay2();
+updateFbBadge();
 
 /* ══════════════════════════════════════════════════════════
-   Fullscreen Toggle
+   Fullscreen Toggle (with Safari/WebKit fallback)
    ══════════════════════════════════════════════════════════ */
+function getFullscreenEl() {
+    return document.fullscreenElement || document.webkitFullscreenElement || null;
+}
+
 function toggleFullscreen() {
-    if (!document.fullscreenElement) {
-        document.documentElement.requestFullscreen().catch(function(err) {
-            console.warn('Fullscreen error:', err);
-        });
+    const el = document.documentElement;
+    if (!getFullscreenEl()) {
+        if (el.requestFullscreen) {
+            el.requestFullscreen().catch(function() {});
+        } else if (el.webkitRequestFullscreen) {
+            try { el.webkitRequestFullscreen(); } catch (e) {}
+        }
     } else {
-        document.exitFullscreen();
+        if (document.exitFullscreen) {
+            document.exitFullscreen().catch(function() {});
+        } else if (document.webkitExitFullscreen) {
+            try { document.webkitExitFullscreen(); } catch (e) {}
+        }
     }
 }
 
-document.addEventListener('fullscreenchange', function() {
-    const isFs = !!document.fullscreenElement;
+function syncFullscreenIcons() {
+    const isFs = !!getFullscreenEl();
     dom.fsIconExpand.style.display   = isFs ? 'none' : '';
     dom.fsIconCollapse.style.display = isFs ? '' : 'none';
     dom.fsBtn.title = isFs ? 'ออกจากเต็มจอ' : 'เต็มจอ';
-});
+}
+
+dom.fsBtn.addEventListener('click', toggleFullscreen);
+document.addEventListener('fullscreenchange', syncFullscreenIcons);
+document.addEventListener('webkitfullscreenchange', syncFullscreenIcons);
 </script>
 </body>
 </html>
