@@ -419,6 +419,7 @@ function createChannelState(defaultSec) {
         running: false,
         phase: 'ready',
         hydrated: false,
+        readError: '',
         intervalId: null,
         sub: null
     };
@@ -432,8 +433,7 @@ const appState = {
     },
     conn: {
         connected: false,
-        serverOffsetMs: 0,
-        readError: ''
+        serverOffsetMs: 0
     },
     timer: createChannelState(DEFAULT_TIMER1_SEC),
     timer2: createChannelState(DEFAULT_TIMER2_SEC),
@@ -517,7 +517,7 @@ function updateFbBadge() {
         dom.fbLabel.classList.add('err');
         return;
     }
-    if (appState.conn.readError) {
+    if (appState.timer.readError || appState.timer2.readError) {
         dom.fbDot.className = 'dot error';
         dom.fbLabel.textContent = 'SYNC ERR';
         dom.fbLabel.classList.add('err');
@@ -615,6 +615,7 @@ function resetChannelState(ch) {
     ch.running     = false;
     ch.phase       = 'ready';
     ch.hydrated    = false;
+    ch.readError   = '';
 }
 
 function applySnapshotToChannel(ch, st, renderFn, startTickFn) {
@@ -666,12 +667,12 @@ function attachChannelListener(ch, uid, path, renderFn, startTickFn) {
     const ref = database.ref('users/' + uid + '/' + path + '/state');
     const onValue = function(snap) {
         if (appState.auth.uid !== uid) return;
-        appState.conn.readError = '';
+        ch.readError = '';
         applySnapshotToChannel(ch, snap.val(), renderFn, startTickFn);
     };
     const onError = function(err) {
         if (appState.auth.uid !== uid) return;
-        appState.conn.readError = (err && err.code) ? String(err.code) : 'READ_ERROR';
+        ch.readError = (err && err.code) ? String(err.code) : 'READ_ERROR';
         updateFbBadge();
     };
     ch.sub = { ref: ref, fn: onValue };
@@ -868,7 +869,6 @@ firebase.auth().onAuthStateChanged(function(user) {
     if (appState.auth.uid !== nextUid) {
         detachStateListener();
         detachStateListener2();
-        appState.conn.readError = '';
         appState.auth.uid = nextUid;
         updateDisplay();
         updateDisplay2();
