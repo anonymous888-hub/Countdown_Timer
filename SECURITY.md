@@ -2,20 +2,22 @@
 
 ## Supported Versions
 
-Use this section to tell people about which versions of your project are
-currently being supported with security updates.
+Security updates are applied to the latest `main` branch of `Countdown_Timer` (and its companion remote controller `Timer_Control`).
 
-| Version | Supported          |
-| ------- | ------------------ |
-| 5.1.x   | :white_check_mark: |
-| 5.0.x   | :x:                |
-| 4.0.x   | :white_check_mark: |
-| < 4.0   | :x:                |
+| Branch / Version | Supported |
+| --- | --- |
+| `main` (latest) | Yes |
+| Older commits / unmerged forks | No |
 
 ## Reporting a Vulnerability
 
-Use this section to tell people how to report a vulnerability.
+Please do **not** open a public GitHub issue for security vulnerabilities.
+Report vulnerabilities privately through GitHub's **Report a vulnerability** (Private Vulnerability Reporting) feature on this repository, or contact the repository owner directly.
 
-Tell them where to go, how often they can expect to get an update on a
-reported vulnerability, what to expect if the vulnerability is accepted or
-declined, etc.
+## Deployment Security Checklist (Firebase)
+
+Because Firebase Web SDK configuration values are public client identifiers, security depends on Firebase Console configuration:
+
+1. **Realtime Database Rules:** Restrict read/write access under `users/$uid` strictly to `auth != null && auth.uid === $uid`.
+2. **Authentication:** Disable open public sign-up if only authorized stage operator accounts should exist.
+3. **API Key Restrictions:** Restrict browser API keys in Google Cloud Console by HTTP referrer to your authorized hosting domains.
